@@ -1,0 +1,1307 @@
+{
+  "info": {
+    "name": "FlipPlay — Modul 5 (JWT Auth, Role & Upload)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Pengujian demo Modul 5 Web: autentikasi JWT (register/login/me/logout), protected route, otorisasi role (creator vs user), Creator Studio CRUD, dan upload cover (jpg/jpeg/png/webp maks 10 MB, URL publik via storage:link). Jalankan berurutan dari atas. Auth memakai inherit auth from parent: token diambil dari variabel collection {{token}} yang diisi otomatis oleh request login. Syarat: migrate:fresh --seed sudah jalan (Irwand creator id 1, Vio user id 2) dan php artisan storage:link sudah dibuat."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "creator_token",
+      "value": ""
+    },
+    {
+      "key": "user_token",
+      "value": ""
+    },
+    {
+      "key": "irwand_id",
+      "value": "1"
+    },
+    {
+      "key": "vio_id",
+      "value": "2"
+    },
+    {
+      "key": "media_id",
+      "value": ""
+    },
+    {
+      "key": "studio_media_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Register user baru (201)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ],
+          "raw": "{{base_url}}/api/auth/register"
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"name\": \"User Demo\",\n    \"email\": \"demo@flipplay.test\",\n    \"password\": \"password123\"\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test(\"Role default user\", function () {",
+              "    pm.expect(pm.response.json().user.role).to.eql(\"user\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Jalankan sekali saja. Dijalankan ulang -> 422 karena email sudah terdaftar (lihat request 02)."
+    },
+    {
+      "name": "02 Register email duplikat (422)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ],
+          "raw": "{{base_url}}/api/auth/register"
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"name\": \"User Demo\",\n    \"email\": \"demo@flipplay.test\",\n    \"password\": \"password123\"\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test(\"Ada error email\", function () {",
+              "    pm.expect(pm.response.json().errors.email).to.exist;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Login Irwand creator (200)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ],
+          "raw": "{{base_url}}/api/auth/login"
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"email\": \"irwand@flipplay.test\",\n    \"password\": \"password\"\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "var json = pm.response.json();",
+              "pm.test(\"Token ada\", function () {",
+              "    pm.expect(json.token).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "pm.collectionVariables.set(\"token\", json.token);",
+              "pm.collectionVariables.set(\"creator_token\", json.token);"
+            ]
+          }
+        }
+      ],
+      "description": "Menyimpan token ke {{token}} dan {{creator_token}}. Request sesudah ini memakai token ini (inherit auth from parent)."
+    },
+    {
+      "name": "04 GET /api/me tanpa token (401)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "me"
+          ],
+          "raw": "{{base_url}}/api/me"
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 GET /api/me dengan token (200)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "me"
+          ],
+          "raw": "{{base_url}}/api/me"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Profil Irwand creator\", function () {",
+              "    var user = pm.response.json().user;",
+              "    pm.expect(user.email).to.eql(\"irwand@flipplay.test\");",
+              "    pm.expect(user.role).to.eql(\"creator\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 GET /api/auth/me (200)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "me"
+          ],
+          "raw": "{{base_url}}/api/auth/me"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Modul menulis dua bentuk endpoint (/api/me dan /api/auth/me) — keduanya didaftarkan ke method yang sama."
+    },
+    {
+      "name": "07 GET /api/me token invalid (401)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "me"
+          ],
+          "raw": "{{base_url}}/api/me"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "token-salah",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 GET media publik (200)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "media"
+          ],
+          "raw": "{{base_url}}/api/media"
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Baca katalog tetap publik, tanpa login."
+    },
+    {
+      "name": "09 POST media tanpa token (401)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "media"
+          ],
+          "raw": "{{base_url}}/api/media"
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"title\": \"Tanpa Token\",\n    \"type\": \"anime\",\n    \"genre\": \"Action\",\n    \"year\": 2025\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Tulis media sekarang protected: tanpa token ditolak."
+    },
+    {
+      "name": "10 POST media sebagai creator (201)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "media"
+          ],
+          "raw": "{{base_url}}/api/media"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"title\": \"Test Media Modul 5\",\n    \"type\": \"anime\",\n    \"genre\": \"Action\",\n    \"year\": 2025,\n    \"creator\": \"Studio Demo\",\n    \"episodes\": 12,\n    \"is_available\": true\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "var json = pm.response.json();",
+              "pm.collectionVariables.set(\"media_id\", json.data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 PUT media sebagai creator (200)",
+      "request": {
+        "method": "PUT",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "media",
+            "{{media_id}}"
+          ],
+          "raw": "{{base_url}}/api/media/{{media_id}}"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"episodes\": 13\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 GET users (200)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "users"
+          ],
+          "raw": "{{base_url}}/api/users"
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Cek id pengguna di sini: sesudah migrate:fresh --seed, Irwand id 1 dan Vio id 2 (variabel irwand_id / vio_id)."
+    },
+    {
+      "name": "13 Tambah koleksi sebagai pemilik (201)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "{{irwand_id}}",
+            "collection"
+          ],
+          "raw": "{{base_url}}/api/users/{{irwand_id}}/collection"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"media_id\": \"{{media_id}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Body media_id memakai variabel {{media_id}} — Postman mengirimnya sebagai string, Laravel meng-cast ke integer saat validasi exists."
+    },
+    {
+      "name": "14 Tambah koleksi duplikat (409)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "{{irwand_id}}",
+            "collection"
+          ],
+          "raw": "{{base_url}}/api/users/{{irwand_id}}/collection"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"media_id\": \"{{media_id}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 409\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Login Vio user (200)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ],
+          "raw": "{{base_url}}/api/auth/login"
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"email\": \"vio@flipplay.test\",\n    \"password\": \"password\"\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "var json = pm.response.json();",
+              "pm.collectionVariables.set(\"token\", json.token);",
+              "pm.collectionVariables.set(\"user_token\", json.token);"
+            ]
+          }
+        }
+      ],
+      "description": "Token aktif sekarang milik Vio (role user). Dipakai untuk membuktikan pembatasan role + kepemilikan koleksi."
+    },
+    {
+      "name": "16 Tambah koleksi milik orang lain (403)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "{{irwand_id}}",
+            "collection"
+          ],
+          "raw": "{{base_url}}/api/users/{{irwand_id}}/collection"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"media_id\": \"{{media_id}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 403\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Vio mencoba mengubah koleksi Irwand -> ditolak 403 (otorisasi kepemilikan)."
+    },
+    {
+      "name": "17 Studio sebagai user biasa (403)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "studio",
+            "media"
+          ],
+          "raw": "{{base_url}}/api/studio/media"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{user_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 403\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Role user mencoba membuka Creator Studio -> ditolak 403 oleh middleware role:creator."
+    },
+    {
+      "name": "18 Login Irwand lagi (200)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ],
+          "raw": "{{base_url}}/api/auth/login"
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n    \"email\": \"irwand@flipplay.test\",\n    \"password\": \"password\"\n}"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "var json = pm.response.json();",
+              "pm.collectionVariables.set(\"token\", json.token);",
+              "pm.collectionVariables.set(\"creator_token\", json.token);"
+            ]
+          }
+        }
+      ],
+      "description": "Kembalikan token aktif ke Irwand (creator) sebelum menguji Studio."
+    },
+    {
+      "name": "19 Studio list (200)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "studio",
+            "media"
+          ],
+          "raw": "{{base_url}}/api/studio/media"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Studio store + cover (201)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "studio",
+            "media"
+          ],
+          "raw": "{{base_url}}/api/studio/media"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "type": "text",
+              "value": "Cover Test Studio"
+            },
+            {
+              "key": "type",
+              "type": "text",
+              "value": "anime"
+            },
+            {
+              "key": "genre",
+              "type": "text",
+              "value": "Action"
+            },
+            {
+              "key": "year",
+              "type": "text",
+              "value": "2025"
+            },
+            {
+              "key": "creator",
+              "type": "text",
+              "value": "Studio Demo"
+            },
+            {
+              "key": "episodes",
+              "type": "text",
+              "value": "1"
+            },
+            {
+              "key": "is_available",
+              "type": "text",
+              "value": "1"
+            },
+            {
+              "key": "cover",
+              "type": "file",
+              "src": []
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "var json = pm.response.json();",
+              "pm.collectionVariables.set(\"studio_media_id\", json.data.id);",
+              "pm.test(\"cover_url publik\", function () {",
+              "    pm.expect(json.data.cover_url).to.include(\"/storage/covers/\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "SEBELUM SEND: klik kolom Value pada key cover lalu pilih satu file gambar (jpg/jpeg/png/webp, maks 10 MB) dari laptop. File tidak ikut tersimpan di collection."
+    },
+    {
+      "name": "21 GET media + cover_url (200)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "media",
+            "{{studio_media_id}}"
+          ],
+          "raw": "{{base_url}}/api/media/{{studio_media_id}}"
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"cover_url tampil di publik\", function () {",
+              "    var data = pm.response.json().data;",
+              "    pm.expect(data.cover_url).to.include(\"/storage/covers/\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Buka juga cover_url hasil respons di browser untuk membuktikan file bisa diakses lewat URL publik (butuh php artisan storage:link)."
+    },
+    {
+      "name": "22 Studio store cover salah tipe (422)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "studio",
+            "media"
+          ],
+          "raw": "{{base_url}}/api/studio/media"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "type": "text",
+              "value": "Cover Salah Tipe"
+            },
+            {
+              "key": "type",
+              "type": "text",
+              "value": "anime"
+            },
+            {
+              "key": "genre",
+              "type": "text",
+              "value": "Action"
+            },
+            {
+              "key": "year",
+              "type": "text",
+              "value": "2025"
+            },
+            {
+              "key": "cover",
+              "type": "text",
+              "value": "bukan-gambar"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test(\"Ada error cover\", function () {",
+              "    pm.expect(pm.response.json().errors.cover).to.exist;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Cover dikirim sebagai teks biasa (bukan file gambar) -> validasi image/mimes menolak dengan 422."
+    },
+    {
+      "name": "23 Studio update cover (200)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "studio",
+            "media",
+            "{{studio_media_id}}"
+          ],
+          "raw": "{{base_url}}/api/studio/media/{{studio_media_id}}"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "_method",
+              "type": "text",
+              "value": "PUT"
+            },
+            {
+              "key": "episodes",
+              "type": "text",
+              "value": "2"
+            },
+            {
+              "key": "cover",
+              "type": "file",
+              "src": []
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Cover lama diganti\", function () {",
+              "    pm.expect(pm.response.json().data.episodes).to.eql(2);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Update multipart memakai POST + field _method=PUT (multipart/form-data tidak bisa PUT langsung). Pilih file gambar baru pada key cover; file cover lama dihapus server."
+    },
+    {
+      "name": "24 Studio destroy (204)",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "studio",
+            "media",
+            "{{studio_media_id}}"
+          ],
+          "raw": "{{base_url}}/api/studio/media/{{studio_media_id}}"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 204\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Media dihapus beserta file cover-nya di storage."
+    },
+    {
+      "name": "25 Logout (200)",
+      "request": {
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "logout"
+          ],
+          "raw": "{{base_url}}/api/auth/logout"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 GET /api/me sesudah logout (401)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "me"
+          ],
+          "raw": "{{base_url}}/api/me"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "description": "Token sudah di-blacklist saat logout, jadi tidak bisa dipakai lagi."
+    }
+  ]
+}

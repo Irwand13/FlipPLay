@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateMediaRequest;
 use App\Http\Resources\MediaResource;
 use App\Models\Media;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class MediaController extends Controller
 {
@@ -43,7 +44,13 @@ class MediaController extends Controller
 
     public function destroy(Media $media)
     {
+        $coverPath = $media->cover_path;
+
         $media->delete();
+
+        if ($coverPath) {
+            Storage::disk('public')->delete($coverPath);
+        }
 
         return response()->noContent();
     }

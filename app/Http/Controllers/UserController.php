@@ -25,6 +25,13 @@ class UserController extends Controller
 
     public function addToCollection(Request $request, User $user)
     {
+        // Otorisasi: koleksi hanya boleh diubah oleh pemiliknya sendiri.
+        if (auth('api')->id() !== $user->id) {
+            return response()->json([
+                'message' => 'Koleksi ini milik pengguna lain.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'media_id' => 'required|exists:media,id',
         ]);
@@ -42,6 +49,13 @@ class UserController extends Controller
 
     public function removeFromCollection(User $user, Media $media)
     {
+        // Otorisasi: koleksi hanya boleh diubah oleh pemiliknya sendiri.
+        if (auth('api')->id() !== $user->id) {
+            return response()->json([
+                'message' => 'Koleksi ini milik pengguna lain.',
+            ], 403);
+        }
+
         if (! $user->media()->where('media_id', $media->id)->exists()) {
             return response()->json([
                 'message' => 'Media tidak ada di koleksi pengguna ini.',

@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Tymon\JWTAuth\Contracts\JWTSubject;
 
-class User extends Authenticatable
+class User extends Authenticatable implements JWTSubject
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -23,6 +24,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
     ];
 
     /**
@@ -51,5 +53,17 @@ class User extends Authenticatable
     public function media(): BelongsToMany
     {
         return $this->belongsToMany(Media::class)->withTimestamps();
+    }
+
+    // JWTSubject: identifier token = id pengguna.
+    public function getJWTIdentifier()
+    {
+        return $this->getKey();
+    }
+
+    // JWTSubject: klaim tambahan di dalam token (role ikut terbawa token).
+    public function getJWTCustomClaims(): array
+    {
+        return ['role' => $this->role];
     }
 }

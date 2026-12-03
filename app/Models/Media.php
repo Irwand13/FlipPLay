@@ -17,6 +17,7 @@ class Media extends Model
         'creator',
         'episodes',
         'is_available',
+        'cover_path',
     ];
 
     protected function casts(): array

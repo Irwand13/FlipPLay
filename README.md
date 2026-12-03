@@ -1,6 +1,12 @@
-# FlipPlay — Demo Modul 3 Praktikum Web
+# FlipPlay — Demo Modul 5 Praktikum Web
 
-Prototype backend engine sederhana dengan PHP OOP (studi kasus FlipPlay), dijalankan sebagai simulasi terminal.
+REST API Laravel 12 untuk platform hiburan digital FlipPlay (anime, drama, manga,
+light novel). Demo ini melanjutkan Modul 4: autentikasi JWT, otorisasi role,
+Creator Studio, dan upload cover.
+
+Riwayat singkat: Modul 1 landing page; Modul 2 "The Vibe Grid" (API Jikan);
+Modul 3 backend engine OOP (`index.php`, `src/` — simulasi terminal, tetap jalan);
+Modul 4 REST API Laravel (lihat bawah); **Modul 5 (bagian ini)**.
 
 ## Meneruskan Modul 1–2
 
@@ -121,3 +127,163 @@ database/migrations/            media + pivot media_user
 database/seeders/               MediaSeeder (7 judul Modul 3), UserSeeder
 routes/api.php                  apiResource + route custom collection
 ```
+
+---
+
+## Demo Modul 5 — Autentikasi JWT, Role & File Upload
+
+Demo ini melanjutkan API Modul 4 dengan 4 fitur baru (modul hal. 38):
+autentikasi JWT, otorisasi role, Creator Studio, dan upload cover.
+
+### Setup (laptop)
+
+```bash
+git fetch origin
+git checkout modul-5-web
+composer require tymon/jwt-auth
+php artisan vendor:publish --provider="Tymon\JWTAuth\Providers\LaravelServiceProvider"
+php artisan jwt:secret
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
+
+Catatan setup:
+
+- `composer require tymon/jwt-auth` memperbarui `composer.json` + `composer.lock`
+  (keduanya belum diubah di branch ini — sengaja, supaya `composer install` tetap
+  jalan sebelum paket dipasang).
+- `vendor:publish` membuat `config/jwt.php`; `jwt:secret` mengisi `JWT_SECRET`
+  di `.env`. Jangan commit `.env`.
+- `migrate --seed` menjalankan 2 migrasi baru (kolom `role` di users, kolom
+  `cover_path` di media) dan seeder dengan role: Irwand = creator,
+  Vio = user (password keduanya `password`).
+- `storage:link` membuat symlink `public/storage` → `storage/app/public` supaya
+  cover bisa diakses lewat URL publik.
+- Branch ini sudah memperbaiki `bootstrap/cache` yang hilang (dulu tiap clone
+  baru gagal `package:discover`): folder `bootstrap/cache/.gitignore` kini
+  ikut ter-commit.
+
+### Autentikasi (JWT, tymon/jwt-auth)
+
+- Guard `api` driver `jwt` (`config/auth.php`); model `User` implements
+  `JWTSubject` (klaim tambahan token: `role`).
+- Register selalu membuat role `user` (default kolom). Role creator hanya dari
+  seeder — tidak bisa daftar sendiri jadi creator.
+- Login mengembalikan `{message: 'Login successfully', user, token}`
+  (tanpa `token_type`). Token berlaku 60 menit (`JWT_TTL` di `.env`).
+- Logout mematikan token (blacklist) sehingga tidak bisa dipakai lagi.
+- Tanpa token / token invalid: 401 `{"message": "Unauthenticated."}`.
+
+### Role & otorisasi
+
+| Role | Bisa |
+| --- | --- |
+| `user` | Baca katalog, login/logout, ubah koleksi **milik sendiri** |
+| `creator` | Semua hak `user`, plus tulis media (POST/PUT/DELETE `/api/media`) dan Creator Studio |
+
+Middleware: `auth:api` (autentikasi) + `role:creator` (otorisasi, alias di
+`bootstrap/app.php`). Role salah: 403. Koleksi milik pengguna lain: 403.
+
+### Endpoint
+
+| Method | Endpoint | Akses | Keterangan |
+| --- | --- | --- | --- |
+| POST | /api/auth/register | Publik | Daftar user baru (201; email duplikat 422) |
+| POST | /api/auth/login | Publik | Login, mengembalikan token JWT |
+| GET | /api/me | Login | Profil pengguna dari token |
+| GET | /api/auth/me | Login | Sama dengan `/api/me` (modul menulis dua bentuk) |
+| POST | /api/auth/logout | Login | Matikan token |
+| GET | /api/media | Publik | Daftar media (`?title=`, `?genre=`, pagination 10) |
+| GET | /api/media/{id} | Publik | Detail + `cover_url` bila ada cover |
+| POST | /api/media | Login | Tambah media (201) |
+| PUT | /api/media/{id} | Login | Ubah media |
+| DELETE | /api/media/{id} | Login | Hapus media + file cover-nya (204) |
+| GET | /api/users | Publik | Daftar pengguna + jumlah koleksi |
+| GET | /api/users/{id} | Publik | Detail pengguna + koleksi |
+| POST | /api/users/{id}/collection | Login + pemilik | Tambah ke koleksi (201; duplikat 409; bukan pemilik 403) |
+| DELETE | /api/users/{id}/collection/{media_id} | Login + pemilik | Hapus dari koleksi (204; tidak ada 404; bukan pemilik 403) |
+| GET | /api/studio/media | Creator | Daftar konten (Studio) |
+| GET | /api/studio/media/{id} | Creator | Detail konten |
+| POST | /api/studio/media | Creator | Tambah konten + cover (201) |
+| PUT | /api/studio/media/{id} | Creator | Ubah konten / ganti cover |
+| DELETE | /api/studio/media/{id} | Creator | Hapus konten + file cover-nya (204) |
+
+Kirim token di header: `Authorization: Bearer <token>`.
+
+### Upload cover
+
+- Field `cover` (multipart/form-data) di Creator Studio store/update.
+- Validasi: gambar `jpg/jpeg/png/webp`, maks 10 MB (422 bila salah tipe/ukuran).
+- Disimpan di disk `public`, folder `covers/`; database hanya menyimpan path
+  (`cover_path`). Respons menampilkan `cover_url`, contoh:
+  `http://127.0.0.1:8000/storage/covers/xxxx.jpg`.
+- Ganti cover: file lama dihapus. Simpan database gagal: file yang baru
+  diunggah ikut dihapus (rollback). Hapus media: file cover ikut dihapus.
+- Update multipart di Postman memakai `POST` + field `_method=PUT` (lihat
+  collection Modul 5).
+
+### CORS
+
+`config/cors.php` sudah ada di branch ini (tidak perlu `config:publish cors`
+lagi). Origin frontend default `http://localhost:5173` (Vite); ubah lewat
+`CORS_ALLOWED_ORIGINS` di `.env` bila frontend jalan di port lain. Tanpa
+frontend terpisah, konfigurasi ini tidak berpengaruh pada pengujian Postman.
+
+### Pengujian (Postman)
+
+Collection: `FlipPlay-modul5.postman_collection.json` (26 request, jalankan
+berurutan dari atas). Auth memakai *inherit auth from parent*: token diisi
+otomatis oleh request login ke variabel collection `{{token}}`.
+
+Urutan pengujian: register → login creator → me tanpa token (401) → me (200)
+→ `/api/auth/me` (200) → token invalid (401) → media publik → tulis tanpa
+token (401) → tulis sebagai creator → koleksi (201/409) → login user →
+koleksi orang lain (403) → Studio sebagai user (403) → login creator lagi →
+Studio CRUD → upload cover (201) → `cover_url` publik → cover salah tipe
+(422) → update cover → destroy (204) → logout → me sesudah logout (401).
+
+Collection Modul 4 (`FlipPlay.postman_collection.json`, 17 request) tetap ada
+dan tetap jalan untuk endpoint publik — kecuali request tulis media dan
+koleksi yang kini butuh token (Modul 5).
+
+### Struktur (tambahan Modul 5)
+
+```
+app/Http/Controllers/AuthController.php     register/login/me/logout (JWT)
+app/Http/Controllers/StudioController.php   CRUD Creator Studio + upload cover
+app/Http/Requests/RegisterRequest.php       validasi register (pesan Inggris, modul)
+app/Http/Requests/LoginRequest.php          validasi login (pesan Inggris, modul)
+app/Http/Requests/StoreStudioMediaRequest.php   validasi store Studio (+ cover)
+app/Http/Requests/UpdateStudioMediaRequest.php  validasi update Studio (+ cover)
+app/Http/Middleware/RoleMiddleware.php      otorisasi role (alias: role)
+app/Models/User.php                         JWTSubject + role (klaim token)
+app/Models/Media.php                        + cover_path (fillable)
+app/Http/Resources/MediaResource.php        + cover_path, cover_url
+app/Http/Resources/UserResource.php         + role
+config/auth.php                             guard api driver jwt
+config/cors.php                             CORS (origin frontend Vite)
+bootstrap/app.php                           alias role + 401 JSON Unauthenticated
+database/migrations/2026_12_03_140000_add_role_to_users_table.php
+database/migrations/2026_12_03_140001_add_cover_path_to_media_table.php
+database/seeders/UserSeeder.php             Irwand creator, Vio user
+routes/api.php                              public / protected / studio
+FlipPlay-modul5.postman_collection.json     26 request pengujian demo
+```
+
+### Checklist ketentuan demo (modul hal. 38)
+
+1. Lanjutan API FlipPlay Modul 4 — ya
+2. JWT untuk autentikasi — ya (`tymon/jwt-auth`)
+3. Endpoint register, login, logout, `/api/me` — ya (+ `/api/auth/me`)
+4. Middleware authentication DAN authorization — ya (`auth:api` + `role:creator`
+   + cek pemilik koleksi)
+5. Public route dan protected route — ya (baca media publik; tulis + koleksi
+   + me + Studio protected)
+6. Minimal 2 role (user, creator) dengan pembatasan — ya
+7. Creator Studio hanya role sesuai + CRUD konten — ya (`/api/studio/media`)
+8. File upload di salah satu resource — ya (cover media di Studio)
+9. Validasi tipe dan ukuran file — ya (image jpg/jpeg/png/webp, maks 10 MB)
+10. File terunggah bisa diakses via URL publik — ya (`cover_url` via `storage:link`)
+11. Pengujian Postman Bearer — ya (26 request, collection Modul 5)
+12. CORS bila client-API beda origin — ya (`config/cors.php`, origin Vite)

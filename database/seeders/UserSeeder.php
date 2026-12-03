@@ -15,12 +15,14 @@ class UserSeeder extends Seeder
             'name' => 'Irwand',
             'email' => 'irwand@flipplay.test',
             'password' => Hash::make('password'),
+            'role' => 'creator',
         ]);
 
         $vio = User::create([
             'name' => 'Vio',
             'email' => 'vio@flipplay.test',
             'password' => Hash::make('password'),
+            'role' => 'user',
         ]);
 
         $irwand->media()->attach(
