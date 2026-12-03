@@ -158,6 +158,14 @@ Catatan setup:
 - `migrate --seed` menjalankan 2 migrasi baru (kolom `role` di users, kolom
   `cover_path` di media) dan seeder dengan role: Irwand = creator,
   Vio = user (password keduanya `password`).
+- **Hati-hati bila database Modul 4 sudah ada isinya:** JANGAN jalankan
+  `migrate --seed` (seeder jalan lagi → email duplikat, error unique).
+  Pilih salah satu: (a) `php artisan migrate` saja (2 migrasi baru jalan; semua
+  user lama jadi role `user` default), lalu ubah Irwand jadi creator lewat
+  tinker: `php artisan tinker` →
+  `App\Models\User::where('email', 'irwand@flipplay.test')->update(['role' => 'creator']);`
+  atau (b) paling bersih untuk demo: `php artisan migrate:fresh --seed`
+  (hapus semua data lalu seed ulang — 7 media + 2 user + koleksi awal).
 - `storage:link` membuat symlink `public/storage` → `storage/app/public` supaya
   cover bisa diakses lewat URL publik.
 - Branch ini sudah memperbaiki `bootstrap/cache` yang hilang (dulu tiap clone
