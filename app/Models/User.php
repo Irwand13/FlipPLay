@@ -24,7 +24,8 @@ class User extends Authenticatable implements JWTSubject
         'name',
         'email',
         'password',
-        'role',
+        // 'role' sengaja tidak fillable: register tidak bisa menentukan role,
+        // creator hanya dibuat seeder (forceCreate).
     ];
 
     /**

@@ -140,8 +140,7 @@ autentikasi JWT, otorisasi role, Creator Studio, dan upload cover.
 ```bash
 git fetch origin
 git checkout modul-5-web
-composer require tymon/jwt-auth
-php artisan vendor:publish --provider="Tymon\JWTAuth\Providers\LaravelServiceProvider"
+composer install
 php artisan jwt:secret
 php artisan migrate --seed
 php artisan storage:link
@@ -150,11 +149,10 @@ php artisan serve
 
 Catatan setup:
 
-- `composer require tymon/jwt-auth` memperbarui `composer.json` + `composer.lock`
-  (keduanya belum diubah di branch ini — sengaja, supaya `composer install` tetap
-  jalan sebelum paket dipasang).
-- `vendor:publish` membuat `config/jwt.php`; `jwt:secret` mengisi `JWT_SECRET`
-  di `.env`. Jangan commit `.env`.
+- `tymon/jwt-auth` (^2.2) sudah terdaftar di `composer.json` dan
+  `config/jwt.php` sudah ada di branch ini, jadi cukup `composer install`
+  (composer.lock ikut terbarui di laptop saat install pertama).
+- `jwt:secret` mengisi `JWT_SECRET` di `.env`. Jangan commit `.env`.
 - `migrate --seed` menjalankan 2 migrasi baru (kolom `role` di users, kolom
   `cover_path` di media) dan seeder dengan role: Irwand = creator,
   Vio = user (password keduanya `password`).

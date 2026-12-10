@@ -11,14 +11,14 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $irwand = User::create([
+        $irwand = User::forceCreate([
             'name' => 'Irwand',
             'email' => 'irwand@flipplay.test',
             'password' => Hash::make('password'),
             'role' => 'creator',
         ]);
 
-        $vio = User::create([
+        $vio = User::forceCreate([
             'name' => 'Vio',
             'email' => 'vio@flipplay.test',
             'password' => Hash::make('password'),
