@@ -555,7 +555,14 @@ let heroTimer = null;
 
 function renderFeatured(items) {
   const box = $('#featured');
-  const slides = items.filter((m) => m.is_available && !/^tes\b/i.test(m.title)).slice(0, 5);
+  const heroPicks = ['Death Note', 'Attack on Titan', "Frieren: Beyond Journey's End", 'Jujutsu Kaisen', 'Squid Game'];
+  const picked = heroPicks
+    .map((title) => items.find((m) => m.title === title && m.is_available))
+    .filter(Boolean);
+  const slides = (picked.length >= 3 ? picked : items
+    .filter((m) => m.is_available && !/^tes\b/i.test(m.title))
+    .sort((a, b) => (Number(apiInfo.get(b.id)?.rating) || 0) - (Number(apiInfo.get(a.id)?.rating) || 0)))
+    .slice(0, 5);
   if (!slides.length) { box.hidden = true; return; }
   box.hidden = false;
   box.replaceChildren();
