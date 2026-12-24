@@ -42,7 +42,7 @@ Route::middleware('auth:api')->group(function () {
 
     // Creator Studio: CRUD konten + upload cover, hanya untuk role creator.
     Route::middleware('role:creator')->group(function () {
-        Route::apiResource('studio/media', StudioController::class)
+        Route::apiResource('studio/media', StudioController::class)->names('studio.media')
             ->parameters(['media' => 'media']);
     });
 });
