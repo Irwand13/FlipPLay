@@ -1,3 +1,16 @@
+# FlipPlay — Demo Modul 6 Praktikum Web
+
+Integrasi frontend JavaScript murni dengan REST API Laravel FlipPlay: autentikasi JWT, role-based UI Creator Studio, upload cover dengan FormData, loading dan error state, base URL API terpusat, dan dokumentasi endpoint.
+
+- Frontend: `frontend/index.html`, `frontend/style.css`, `frontend/app.js`
+- Backend API: Laravel, base URL terpusat `API_BASE_URL` di `frontend/app.js`
+- Dokumentasi endpoint lengkap dengan Auth dan Role: tabel pada bagian Demo Modul 6 di bawah
+- Koleksi Postman: `FlipPlay-modul6.postman_collection.json`
+- Menjalankan lokal: nyalakan Laragon, backend `php artisan serve --host=127.0.0.1 --port=8000`, frontend `python -m http.server 5500` di folder `frontend/`, lalu buka `http://127.0.0.1:5500`
+
+Riwayat modul sebelumnya tetap didokumentasikan di bawah.
+
+---
 # FlipPlay — Demo Modul 5 Praktikum Web
 
 REST API Laravel 12 untuk platform hiburan digital FlipPlay (anime, drama, manga,
