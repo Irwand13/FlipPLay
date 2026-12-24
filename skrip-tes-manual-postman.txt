@@ -1,0 +1,28 @@
+1. POST  /api/media
+   Body: {"title": "Test Anime Uji", "type": "anime", "genre": "Action",
+          "year": 2024, "creator": "Studio Uji", "episodes": 12,
+          "is_available": true}
+   Harapan: 201 Created. Catat id di respons (mis. 8).
+
+2. GET  /api/media
+   Harapan: 200. meta.total = 8 (7 seed + 1 baru).
+
+3. GET  /api/media/8            <- ganti 8 dengan id dari langkah 1
+   Harapan: 200. title "Test Anime Uji", users: [] (belum dikoleksi).
+
+4. GET  /api/media?title=death
+   Harapan: 200. data berisi 1 item: Death Note.
+
+5. POST  /api/users/1/collection
+   Body: {"media_id": 4}
+   Harapan: 201 Created. (Vagabond masuk koleksi Irwand.)
+
+6. GET  /api/users/1
+   Harapan: 200. media berisi 3 item: Fullmetal Alchemist: Brotherhood,
+   Death Note, Vagabond.
+
+7. DELETE  /api/users/1/collection/4
+   Harapan: 204 No Content. (Koleksi Irwand kembali 2 item.)
+   
+8. PATCH  /api/media/8          <- id dari langkah 1
+   Body: {"episodes": 13}
