@@ -17,7 +17,7 @@ class StudioController extends Controller
 {
     public function index(Request $request)
     {
-        $media = Media::query()->where('user_id', $request->user()->id)->paginate(10);
+        $media = Media::query()->where('user_id', $request->user()->id)->latest('id')->paginate(min((int) $request->query('per_page', 10), 100));
 
         return MediaResource::collection($media);
     }

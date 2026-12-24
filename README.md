@@ -409,3 +409,15 @@ Tanpa token / token invalid: 401. Role tidak sesuai: 403. Validasi gagal:
 15. Postman Collection — ya (`FlipPlay-modul6.postman_collection.json`)
 16. Deployment — opsional/nilai tambah, belum dilakukan
 
+
+## Keadaan akhir demo (24 Desember 2026)
+
+- Frontend `frontend/` terhubung ke API Laravel lewat satu konstanta `API_BASE_URL` di `frontend/app.js`.
+- Login menyimpan JWT di `localStorage` (`flipplay_token`), token dilampirkan sebagai `Authorization: Bearer`, logout memanggil `POST /api/auth/logout` lalu menghapus token.
+- Creator Studio hanya tampil untuk role `creator`; user mendapat 403 dan tamu 401 dari API.
+- Creator hanya dapat mengubah dan menghapus konten miliknya sendiri (`media.user_id`); konten creator lain ditolak 403.
+- Katalog dan Creator Studio diurutkan dari yang terbaru, sehingga konten yang baru ditambah langsung tampil di depan.
+- Upload cover memakai `FormData`, cover ditampilkan lewat `cover_url` publik dari API.
+- Cover katalog yang kosong dilengkapi dari API publik TVmaze (anime/drama) dan Kitsu (manga/light novel); data katalog sendiri tetap dari API FlipPlay.
+- Dokumentasi endpoint lengkap dengan Auth dan Role ada pada tabel di atas; koleksi Postman yang dipakai `FlipPlay-modul6.postman_collection.json`.
+- Menjalankan lokal: nyalakan Laragon, backend `php artisan serve --host=127.0.0.1 --port=8000`, frontend `python -m http.server 5500` di folder `frontend/`.
