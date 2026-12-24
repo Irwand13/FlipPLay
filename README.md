@@ -1,14 +1,59 @@
 # FlipPlay — Demo Modul 6 Praktikum Web
 
-Integrasi frontend JavaScript murni dengan REST API Laravel FlipPlay: autentikasi JWT, role-based UI Creator Studio, upload cover dengan FormData, loading dan error state, base URL API terpusat, dan dokumentasi endpoint.
+## Deskripsi project
 
-- Frontend: `frontend/index.html`, `frontend/style.css`, `frontend/app.js`
-- Backend API: Laravel, base URL terpusat `API_BASE_URL` di `frontend/app.js`
-- Dokumentasi endpoint lengkap dengan Auth dan Role: tabel pada bagian Demo Modul 6 di bawah
-- Koleksi Postman: `FlipPlay-modul6.postman_collection.json`
-- Menjalankan lokal: nyalakan Laragon, backend `php artisan serve --host=127.0.0.1 --port=8000`, frontend `python -m http.server 5500` di folder `frontend/`, lalu buka `http://127.0.0.1:5500`
+FlipPlay adalah platform hiburan digital untuk katalog anime, drama, manga, dan light novel. Pada Modul 6, frontend JavaScript murni dihubungkan ke REST API Laravel yang dibangun pada Modul 4 dan 5: katalog tampil dari API, pengguna dapat register dan login dengan JWT, Creator Studio hanya tampil untuk role creator, dan cover diupload memakai FormData lalu ditampilkan lewat URL publik dari API.
 
-Riwayat modul sebelumnya tetap didokumentasikan di bawah.
+## Teknologi yang digunakan
+
+- Laravel 12 (REST API)
+- MySQL (Laragon)
+- JavaScript murni, HTML, CSS (frontend statis di folder `frontend/`)
+- JWT (tymon/jwt-auth) untuk autentikasi
+- Postman untuk pengujian endpoint
+
+## Cara instalasi
+
+1. Clone repository ini.
+2. Masuk folder project, jalankan `composer install`.
+3. Salin `.env.example` menjadi `.env`, sesuaikan konfigurasi database.
+4. Jalankan `php artisan key:generate` dan `php artisan jwt:secret`.
+5. Nyalakan Laragon (MySQL), buat database sesuai `.env`.
+6. Jalankan `php artisan migrate --seed`.
+7. Jalankan `php artisan storage:link` agar file cover yang diupload bisa diakses publik.
+
+File `.env` tidak diunggah ke repository; `.env.example` berisi struktur konfigurasi tanpa nilai sensitif.
+
+## Cara menjalankan
+
+Backend:
+
+```bash
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+Frontend, dari folder `frontend/`:
+
+```bash
+python -m http.server 5500
+```
+
+Lalu buka `http://127.0.0.1:5500`. Base URL API tersentralisasi pada konstanta `API_BASE_URL` di `frontend/app.js`.
+
+Akun demo dari seeder: creator `irwand@flipplay.test` / `password`, user `vio@flipplay.test` / `password`.
+
+## Struktur folder
+
+- `app/` — controller, model, middleware, request, dan resource API Laravel
+- `routes/api.php` — seluruh route API
+- `database/` — migration dan seeder
+- `frontend/` — frontend statis Modul 6 (`index.html`, `style.css`, `app.js`)
+- `FlipPlay-modul6.postman_collection.json` — koleksi Postman untuk pengujian
+- `src/` dan `index.php` — backend engine OOP Modul 3
+
+## Dokumentasi endpoint API
+
+Tabel endpoint lengkap dengan Method, Endpoint, Auth, Role, dan Deskripsi ada pada bagian "Dokumentasi endpoint API" di bawah. Riwayat pengerjaan Modul 1 sampai 6 juga didokumentasikan di bawah.
 
 ---
 # FlipPlay — Demo Modul 5 Praktikum Web
