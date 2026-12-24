@@ -1,5 +1,7 @@
 // Base URL API terpusat: ubah di sini saja bila backend pindah alamat.
-const API_BASE_URL = 'http://127.0.0.1:8000/api';
+const API_BASE_URL = ['127.0.0.1', 'localhost'].includes(window.location.hostname)
+  ? 'http://127.0.0.1:8000/api'
+  : 'https://flipplay-production-74b4415b.up.railway.app/api';
 const TOKEN_KEY = 'flipplay_token';
 
 let currentUser = null;
