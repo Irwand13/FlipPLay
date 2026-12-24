@@ -1,0 +1,6 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "deploy": {
+    "startCommand": "php artisan migrate --force --seed && php artisan storage:link || true; /start-container.sh"
+  }
+}
