@@ -6,6 +6,7 @@ use App\Http\Requests\StoreStudioMediaRequest;
 use App\Http\Requests\UpdateStudioMediaRequest;
 use App\Http\Resources\MediaResource;
 use App\Models\Media;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -14,15 +15,16 @@ use Throwable;
 // rollback file bila simpan database gagal; hapus file lama saat ganti cover).
 class StudioController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $media = Media::query()->paginate(10);
+        $media = Media::query()->where('user_id', $request->user()->id)->paginate(10);
 
         return MediaResource::collection($media);
     }
 
-    public function show(Media $media)
+    public function show(Request $request, Media $media)
     {
+        abort_unless($media->user_id === $request->user()->id, 403, 'Konten ini bukan milikmu.');
         $media->load('users');
 
         return new MediaResource($media);
@@ -31,6 +33,7 @@ class StudioController extends Controller
     public function store(StoreStudioMediaRequest $request)
     {
         $data = $request->safe()->except('cover');
+        $data['user_id'] = $request->user()->id;
         $storedPath = null;
 
         if ($request->hasFile('cover')) {
@@ -53,6 +56,7 @@ class StudioController extends Controller
 
     public function update(UpdateStudioMediaRequest $request, Media $media)
     {
+        abort_unless($media->user_id === $request->user()->id, 403, 'Konten ini bukan milikmu.');
         $data = $request->safe()->except('cover');
         $oldPath = $media->cover_path;
         $newPath = null;
@@ -79,8 +83,9 @@ class StudioController extends Controller
         return new MediaResource($media);
     }
 
-    public function destroy(Media $media)
+    public function destroy(Request $request, Media $media)
     {
+        abort_unless($media->user_id === $request->user()->id, 403, 'Konten ini bukan milikmu.');
         $coverPath = $media->cover_path;
 
         $media->delete();

@@ -16,7 +16,8 @@ class MediaController extends Controller
         $media = Media::query()
             ->when($request->query('title'), fn ($query, $title) => $query->where('title', 'like', "%{$title}%"))
             ->when($request->query('genre'), fn ($query, $genre) => $query->where('genre', $genre))
-            ->paginate(10);
+            ->when($request->query('type'), fn ($query, $type) => $query->where('type', $type))
+            ->paginate(min((int) $request->query('per_page', 10), 100));
 
         return MediaResource::collection($media);
     }

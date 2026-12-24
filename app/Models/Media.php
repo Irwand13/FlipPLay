@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Media extends Model
@@ -18,6 +19,7 @@ class Media extends Model
         'episodes',
         'is_available',
         'cover_path',
+        'user_id',
     ];
 
     protected function casts(): array
@@ -32,6 +34,11 @@ class Media extends Model
     public function scopeAvailable($query)
     {
         return $query->where('is_available', true);
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function users(): BelongsToMany
