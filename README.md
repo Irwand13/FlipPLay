@@ -293,3 +293,119 @@ FlipPlay-modul5.postman_collection.json     26 request pengujian demo
 10. File terunggah bisa diakses via URL publik — ya (`cover_url` via `storage:link`)
 11. Pengujian Postman Bearer — ya (26 request, collection Modul 5)
 12. CORS bila client-API beda origin — ya (`config/cors.php`, origin Vite)
+
+---
+
+## Demo Modul 6 — Integrasi Frontend, Dokumentasi & Deployment
+
+Demo ini melanjutkan API FlipPlay Modul 5 dengan frontend JavaScript murni di
+folder `frontend/` (HTML, CSS, JS tanpa build tool). Frontend terhubung ke
+REST API yang sama: katalog publik, register/login JWT, Creator Studio sesuai
+role, dan upload cover memakai FormData.
+
+### Cara menjalankan
+
+Backend (terminal 1):
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan jwt:secret
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+Frontend (terminal 2, dari folder `frontend/`):
+
+```bash
+php -S 127.0.0.1:5500
+```
+
+Lalu buka `http://127.0.0.1:5500`. Alternatif: buka folder `frontend/` dengan
+Live Server di VS Code (port 5500 juga).
+
+Catatan:
+
+- Base URL API terpusat di satu variabel `API_BASE_URL` di awal
+  `frontend/app.js` (`http://127.0.0.1:8000/api`). Bila backend pindah alamat,
+  ubah di situ saja.
+- Origin frontend `http://127.0.0.1:5500`, `http://localhost:5500`, dan Vite
+  `http://localhost:5173` sudah diizinkan di `config/cors.php` /
+  `CORS_ALLOWED_ORIGINS`. Sesudah mengubah `.env`, jalankan
+  `php artisan config:clear`.
+- Token JWT disimpan di `localStorage` (kunci `flipplay_token`) dan dilampirkan
+  sebagai header `Authorization: Bearer <token>` pada request protected.
+  Logout memanggil `POST /api/auth/logout` dulu, baru token dihapus.
+- Semua konten dari pengguna dirender dengan `textContent`, bukan `innerHTML`.
+- Upload cover memakai `FormData` tanpa header `Content-Type` manual; update
+  dengan file memakai POST + field `_method=PUT` (method spoofing Laravel).
+
+### Akun demo (dari seeder)
+
+| Email | Password | Role |
+| --- | --- | --- |
+| irwand@flipplay.test | password | creator |
+| vio@flipplay.test | password | user |
+
+Register dari frontend selalu membuat role `user`; Creator Studio hanya
+muncul sesudah login sebagai creator, dan API tetap menolak role lain (403).
+
+### Dokumentasi endpoint API
+
+| Method | Endpoint | Auth | Role | Deskripsi |
+| --- | --- | --- | --- | --- |
+| POST | /api/auth/register | Tidak | - | Daftar pengguna baru, role user (201) |
+| POST | /api/auth/login | Tidak | - | Login, mengembalikan user + token JWT |
+| GET | /api/auth/me | Bearer | user, creator | Profil pengguna yang sedang login |
+| GET | /api/me | Bearer | user, creator | Sama dengan /api/auth/me |
+| POST | /api/auth/logout | Bearer | user, creator | Matikan token (blacklist) |
+| GET | /api/media | Tidak | - | Katalog media, filter title/genre, pagination 10 |
+| GET | /api/media/{id} | Tidak | - | Detail media + cover_url |
+| POST | /api/media | Bearer | user, creator | Tambah media (201) |
+| PUT/PATCH | /api/media/{id} | Bearer | user, creator | Ubah media |
+| DELETE | /api/media/{id} | Bearer | user, creator | Hapus media (204) |
+| GET | /api/users | Tidak | - | Daftar pengguna + jumlah koleksi |
+| GET | /api/users/{id} | Tidak | - | Detail pengguna + koleksi |
+| POST | /api/users/{id}/collection | Bearer | pemilik | Tambah media ke koleksi (201, duplikat 409) |
+| DELETE | /api/users/{id}/collection/{media_id} | Bearer | pemilik | Hapus dari koleksi (204) |
+| GET | /api/studio/media | Bearer | creator | Daftar konten Creator Studio |
+| GET | /api/studio/media/{id} | Bearer | creator | Detail konten |
+| POST | /api/studio/media | Bearer | creator | Tambah konten + upload cover FormData (201) |
+| PUT | /api/studio/media/{id} | Bearer | creator | Ubah konten / ganti cover (multipart: POST + _method=PUT) |
+| DELETE | /api/studio/media/{id} | Bearer | creator | Hapus konten + file cover (204) |
+
+Tanpa token / token invalid: 401. Role tidak sesuai: 403. Validasi gagal:
+422 dengan pesan error per field. Data tidak ditemukan: 404.
+
+### Pengujian
+
+- Postman Collection: `FlipPlay-modul6.postman_collection.json` (lanjutan
+  collection Modul 5, 26 request berurutan: register, login, me, katalog,
+  koleksi, Studio sebagai user 403, Studio CRUD + upload cover, logout,
+  me sesudah logout 401).
+- Alur frontend: daftar akun baru (role user, Studio tidak muncul), masuk
+  sebagai creator (Studio muncul), tambah konten + cover dari form, konten
+  tampil di katalog dengan cover dari `cover_url`, keluar, lalu aksi
+  protected ditolak.
+
+### Checklist ketentuan demo Modul 6
+
+1. Lanjutan API FlipPlay Modul 5, bukan proyek baru — ya
+2. Halaman register dan login — ya (`frontend/`)
+3. Token JWT disimpan sesudah login — ya (`localStorage`)
+4. Logout memanggil endpoint lalu menghapus token — ya
+5. Token dilampirkan pada request protected — ya (header Bearer)
+6. Creator Studio menyesuaikan role, tersembunyi untuk user/tamu — ya
+7. Form upload file memakai FormData — ya (cover di Studio)
+8. File unggahan tampil melalui URL dari API — ya (`cover_url`)
+9. Loading state pada proses ambil/kirim data — ya
+10. Pesan error termasuk validasi per field — ya (422 per field)
+11. Base URL API terpusat — ya (`API_BASE_URL` di `frontend/app.js`)
+12. README.md — ya (bagian ini)
+13. .env.example — ya (termasuk JWT dan CORS)
+14. Dokumentasi endpoint method/endpoint/Auth/Role/deskripsi — ya (tabel di atas)
+15. Postman Collection — ya (`FlipPlay-modul6.postman_collection.json`)
+16. Deployment — opsional/nilai tambah, belum dilakukan
+

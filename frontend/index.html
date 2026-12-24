@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FlipPlay</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="brandButton" type="button">Flip<span>Play</span></button>
+    <nav class="nav">
+      <button type="button" data-view="catalog" class="nav-button is-active">Katalog</button>
+      <button type="button" data-view="studio" class="nav-button" id="studioNav" hidden>Creator Studio</button>
+    </nav>
+    <div class="account">
+      <span id="accountLabel" class="account-label"></span>
+      <button type="button" id="loginNav" class="button button-ghost">Masuk</button>
+      <button type="button" id="registerNav" class="button">Daftar</button>
+      <button type="button" id="logoutButton" class="button button-ghost" hidden>Keluar</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-catalog" class="view">
+      <div class="hero">
+        <h1>Tontonan dan bacaan pilihan, dalam satu katalog.</h1>
+        <form id="searchForm" class="search">
+          <label>
+            <span>Judul</span>
+            <input id="searchTitle" type="search" placeholder="Cari judul">
+          </label>
+          <label>
+            <span>Genre</span>
+            <input id="searchGenre" type="search" placeholder="Cari genre">
+          </label>
+          <button class="button" type="submit" id="searchButton">Cari</button>
+        </form>
+        <div class="aura-row" aria-label="Aura-Based Discovery">
+          <button type="button" class="aura is-active" data-aura="all">Semua</button>
+          <button type="button" class="aura" data-aura="energy">High Energy</button>
+          <button type="button" class="aura" data-aura="melancholy">Melancholy</button>
+          <button type="button" class="aura" data-aura="binge">Binge Mode</button>
+        </div>
+      </div>
+
+      <p id="catalogStatus" class="status" role="status"></p>
+      <div id="catalogGrid" class="grid"></div>
+      <div class="pager">
+        <button type="button" id="prevPage" class="button button-ghost" hidden>Sebelumnya</button>
+        <span id="pageLabel"></span>
+        <button type="button" id="nextPage" class="button button-ghost" hidden>Berikutnya</button>
+      </div>
+    </section>
+
+    <section id="view-auth" class="view auth-view" hidden>
+      <div class="auth-panel">
+        <div class="tabs">
+          <button type="button" id="tabLogin" class="tab is-active">Masuk</button>
+          <button type="button" id="tabRegister" class="tab">Daftar</button>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <h2>Masuk ke FlipPlay</h2>
+          <label>Email
+            <input name="email" type="email" autocomplete="email" required>
+            <small class="field-error" data-error-for="email"></small>
+          </label>
+          <label>Password
+            <input name="password" type="password" autocomplete="current-password" required>
+            <small class="field-error" data-error-for="password"></small>
+          </label>
+          <p class="form-error" id="loginError"></p>
+          <button class="button button-wide" type="submit" id="loginSubmit">Masuk</button>
+        </form>
+
+        <form id="registerForm" novalidate hidden>
+          <h2>Buat akun baru</h2>
+          <label>Nama
+            <input name="name" type="text" autocomplete="name" required>
+            <small class="field-error" data-error-for="name"></small>
+          </label>
+          <label>Email
+            <input name="email" type="email" autocomplete="email" required>
+            <small class="field-error" data-error-for="email"></small>
+          </label>
+          <label>Password
+            <input name="password" type="password" autocomplete="new-password" required>
+            <small class="field-error" data-error-for="password"></small>
+          </label>
+          <p class="form-error" id="registerError"></p>
+          <p class="form-success" id="registerSuccess"></p>
+          <button class="button button-wide" type="submit" id="registerSubmit">Daftar</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-studio" class="view" hidden>
+      <div class="studio-head">
+        <div>
+          <h1>Kelola konten FlipPlay</h1>
+        </div>
+        <button type="button" id="refreshStudio" class="button button-ghost">Muat ulang</button>
+      </div>
+
+      <div class="studio-layout">
+        <form id="studioForm" class="studio-form" novalidate>
+          <h2 id="studioFormTitle">Tambah konten</h2>
+          <label>Judul
+            <input name="title" type="text" required>
+            <small class="field-error" data-error-for="title"></small>
+          </label>
+          <div class="two">
+            <label>Tipe
+              <select name="type" required>
+                <option value="anime">Anime</option>
+                <option value="drama">Drama</option>
+                <option value="manga">Manga</option>
+                <option value="light_novel">Light novel</option>
+              </select>
+              <small class="field-error" data-error-for="type"></small>
+            </label>
+            <label>Tahun
+              <input name="year" type="number" min="1900" max="2100" required>
+              <small class="field-error" data-error-for="year"></small>
+            </label>
+          </div>
+          <div class="two">
+            <label>Genre
+              <input name="genre" type="text" required>
+              <small class="field-error" data-error-for="genre"></small>
+            </label>
+            <label>Episode / chapter
+              <input name="episodes" type="number" min="1">
+              <small class="field-error" data-error-for="episodes"></small>
+            </label>
+          </div>
+          <label>Pembuat / studio
+            <input name="creator" type="text">
+            <small class="field-error" data-error-for="creator"></small>
+          </label>
+          <label>Cover
+            <input name="cover" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+            <small class="hint">JPG, JPEG, PNG, atau WEBP, maksimal 10 MB.</small>
+            <small class="field-error" data-error-for="cover"></small>
+          </label>
+          <label class="check">
+            <input name="is_available" type="checkbox" checked>
+            <span>Tersedia di katalog</span>
+          </label>
+          <p class="form-error" id="studioError"></p>
+          <p class="form-success" id="studioSuccess"></p>
+          <div class="form-actions">
+            <button class="button" type="submit" id="studioSubmit">Simpan konten</button>
+            <button class="button button-ghost" type="button" id="studioCancel" hidden>Batal ubah</button>
+          </div>
+        </form>
+
+        <div>
+          <p id="studioStatus" class="status" role="status"></p>
+          <div id="studioList" class="studio-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>FlipPlay, demo Modul 6 Praktikum Web.</footer>
+  <script src="app.js"></script>
+</body>
+</html>
