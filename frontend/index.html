@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FlipPlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Literata:opsz,wght@7..72,400;7..72,600&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="brandButton" type="button"><span class="logo-fold" aria-hidden="true"></span>Flip<span>Play</span></button>
+    <nav class="nav">
+      <button type="button" data-view="catalog" class="nav-button is-active">Home</button>
+      <button type="button" class="nav-button" data-nav-type="anime">Anime</button>
+      <button type="button" class="nav-button" data-nav-type="drama">Drama</button>
+      <button type="button" class="nav-button" data-nav-type="manga">Manga</button>
+      <button type="button" data-view="studio" class="nav-button" id="studioNav" hidden>Creator Studio</button>
+    </nav>
+    <form id="searchForm" class="nav-search" role="search">
+      <button type="button" id="searchToggle" class="search-icon" aria-label="Cari judul">⌕</button>
+      <input id="searchTitle" type="search" placeholder="Cari judul..." aria-label="Cari judul">
+      <input id="searchGenre" type="hidden">
+      <button type="submit" id="searchButton" hidden>Cari</button>
+    </form>
+    <div class="account">
+      <span id="accountLabel" class="account-label"></span>
+      <div class="profile-menu" id="guestMenu">
+        <button type="button" id="guestButton" class="profile-button" aria-haspopup="menu" aria-expanded="false">
+          <span aria-hidden="true">○</span>
+          <span>Account</span>
+          <span aria-hidden="true">▾</span>
+        </button>
+        <div class="profile-dropdown guest-dropdown" id="guestDropdown" role="menu" hidden>
+          <div class="guest-head">
+            <span class="avatar guest-avatar" aria-hidden="true">○</span>
+            <div>
+              <p class="profile-dropdown-name">Account</p>
+              <p class="meta">Masuk untuk menyimpan koleksimu.</p>
+            </div>
+          </div>
+          <div class="guest-actions">
+            <button type="button" id="loginNav">→ Masuk</button>
+            <button type="button" id="registerNav" class="guest-signup">○ Daftar</button>
+          </div>
+          <button type="button" role="menuitem" data-nav-type="anime">Anime</button>
+          <button type="button" role="menuitem" data-nav-type="manga">Manga</button>
+          <button type="button" role="menuitem" data-nav-type="light_novel">Novel</button>
+          <button type="button" role="menuitem" id="guestCatalog">Katalog</button>
+        </div>
+      </div>
+      <div class="profile-menu" id="profileMenu" hidden>
+        <button type="button" id="profileButton" class="profile-button" aria-haspopup="menu" aria-expanded="false">
+          <span class="avatar" id="avatarInitial">F</span>
+          <span id="profileName">Profil</span>
+          <span aria-hidden="true">▾</span>
+        </button>
+        <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
+          <p class="profile-dropdown-name" id="dropdownName"></p>
+          <p class="meta" id="dropdownEmail"></p>
+          <button type="button" role="menuitem" id="menuProfile">Profil saya</button>
+          <button type="button" role="menuitem" id="menuStudio" hidden>Creator Studio</button>
+          <button type="button" role="menuitem" id="menuCatalog">Katalog</button>
+          <button type="button" role="menuitem" id="logoutButton">Keluar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-catalog" class="view">
+      <section id="featured" class="hero-carousel" hidden aria-label="Unggulan"></section>
+      <div class="toolbar">
+        <div class="type-row" aria-label="Filter tipe">
+          <button type="button" class="chip is-active" data-type="all">Semua tipe</button>
+          <button type="button" class="chip" data-type="anime">Anime</button>
+          <button type="button" class="chip" data-type="drama">Drama</button>
+          <button type="button" class="chip" data-type="manga">Manga</button>
+          <button type="button" class="chip" data-type="light_novel">Light novel</button>
+        </div>
+        <label class="sort-label">Urutkan
+          <select id="sortSelect">
+            <option value="default">Pilihan katalog</option>
+            <option value="title">Judul A-Z</option>
+            <option value="year-desc">Tahun terbaru</option>
+            <option value="year-asc">Tahun terlama</option>
+            <option value="episodes">Episode terbanyak</option>
+          </select>
+        </label>
+      </div>
+      <p id="catalogStatus" class="status" role="status"></p>
+      <div id="catalogGrid" class="grid"></div>
+      <section id="accountPromo" class="account-promo" hidden>
+        <p class="promo-label">Akun FlipPlay</p>
+        <h2>Simpan koleksimu, lanjutkan kapan saja.</h2>
+        <p class="meta">Daftar sebagai user untuk menjelajah katalog, atau masuk sebagai creator untuk mengelola konten di Creator Studio.</p>
+        <div class="promo-actions">
+          <button type="button" class="button" id="promoRegister">Buat akun gratis</button>
+          <button type="button" class="button button-ghost" id="promoLogin">Masuk</button>
+        </div>
+      </section>
+      <div id="tvmazeRows"></div>
+      <div id="typeRows"></div>
+      <div class="pager">
+        <button type="button" id="prevPage" class="button button-ghost" hidden>Sebelumnya</button>
+        <span id="pageLabel"></span>
+        <button type="button" id="nextPage" class="button button-ghost" hidden>Berikutnya</button>
+      </div>
+    </section>
+
+    <section id="view-auth" class="view auth-view" hidden>
+      <div class="auth-panel">
+        <div class="tabs">
+          <button type="button" id="tabLogin" class="tab is-active">Masuk</button>
+          <button type="button" id="tabRegister" class="tab">Daftar</button>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <p class="auth-brand">Flip<span>Play</span></p>
+          <h2>Masuk ke FlipPlay</h2>
+          <p class="meta auth-subtitle">Lanjut nonton dan kelola katalogmu.</p>
+          <label>Email
+            <input name="email" type="email" autocomplete="email" required>
+            <small class="field-error" data-error-for="email"></small>
+          </label>
+          <label>Password
+            <input name="password" type="password" autocomplete="current-password" required>
+            <small class="field-error" data-error-for="password"></small>
+          </label>
+          <p class="form-error" id="loginError"></p>
+          <button class="button button-wide" type="submit" id="loginSubmit">Masuk</button>
+        </form>
+
+        <form id="registerForm" novalidate hidden>
+          <p class="auth-brand">Flip<span>Play</span></p>
+          <h2>Buat akun baru</h2>
+          <p class="meta auth-subtitle">Satu akun buat katalog, koleksi, dan Creator Studio.</p>
+          <label>Nama
+            <input name="name" type="text" autocomplete="name" required>
+            <small class="field-error" data-error-for="name"></small>
+          </label>
+          <label>Email
+            <input name="email" type="email" autocomplete="email" required>
+            <small class="field-error" data-error-for="email"></small>
+          </label>
+          <label>Password
+            <input name="password" type="password" autocomplete="new-password" required>
+            <small class="field-error" data-error-for="password"></small>
+          </label>
+          <p class="form-error" id="registerError"></p>
+          <p class="form-success" id="registerSuccess"></p>
+          <button class="button button-wide" type="submit" id="registerSubmit">Daftar</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-profile" class="view" hidden>
+      <div class="profile-panel">
+        <div class="profile-head">
+          <span class="avatar avatar-large" id="profileAvatar">F</span>
+          <div>
+            <h1 id="profileTitle">Profil</h1>
+            <p class="meta" id="profileEmail"></p>
+            <span class="badge" id="profileRole"></span>
+          </div>
+        </div>
+        <dl class="detail-facts profile-facts">
+          <dt>Nama</dt><dd id="factName">-</dd>
+          <dt>Email</dt><dd id="factEmail">-</dd>
+          <dt>Role</dt><dd id="factRole">-</dd>
+          <dt>Akses</dt><dd id="factAccess">-</dd>
+        </dl>
+        <div class="promo-actions">
+          <button type="button" class="button" id="profileStudio" hidden>Buka Creator Studio</button>
+          <button type="button" class="button button-ghost" id="profileCatalog">Lihat katalog</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-studio" class="view" hidden>
+      <div class="studio-head">
+        <div>
+          <h1>Kelola konten FlipPlay</h1>
+        </div>
+        <button type="button" id="refreshStudio" class="button button-ghost">Muat ulang</button>
+      </div>
+
+      <div class="studio-layout">
+        <form id="studioForm" class="studio-form" novalidate>
+          <h2 id="studioFormTitle">Tambah konten</h2>
+          <label>Judul
+            <input name="title" type="text" required>
+            <small class="field-error" data-error-for="title"></small>
+          </label>
+          <div class="two">
+            <label>Tipe
+              <select name="type" required>
+                <option value="anime">Anime</option>
+                <option value="drama">Drama</option>
+                <option value="manga">Manga</option>
+                <option value="light_novel">Light novel</option>
+              </select>
+              <small class="field-error" data-error-for="type"></small>
+            </label>
+            <label>Tahun
+              <input name="year" type="number" min="1900" max="2100" required>
+              <small class="field-error" data-error-for="year"></small>
+            </label>
+          </div>
+          <div class="two">
+            <label>Genre
+              <input name="genre" type="text" required>
+              <small class="field-error" data-error-for="genre"></small>
+            </label>
+            <label>Episode / chapter
+              <input name="episodes" type="number" min="1">
+              <small class="field-error" data-error-for="episodes"></small>
+            </label>
+          </div>
+          <label>Pembuat / studio
+            <input name="creator" type="text">
+            <small class="field-error" data-error-for="creator"></small>
+          </label>
+          <label>Cover
+            <input name="cover" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+            <small class="hint">JPG, JPEG, PNG, atau WEBP, maksimal 10 MB.</small>
+            <small class="field-error" data-error-for="cover"></small>
+          </label>
+          <label class="check">
+            <input name="is_available" type="checkbox" checked>
+            <span>Tersedia di katalog</span>
+          </label>
+          <p class="form-error" id="studioError"></p>
+          <p class="form-success" id="studioSuccess"></p>
+          <div class="form-actions">
+            <button class="button" type="submit" id="studioSubmit">Simpan konten</button>
+            <button class="button button-ghost" type="button" id="studioCancel" hidden>Batal ubah</button>
+          </div>
+        </form>
+
+        <div>
+          <p id="studioStatus" class="status" role="status"></p>
+          <div id="studioList" class="studio-list"></div>
+        </div>
+      </div>
+    </section>
+    </main>
+  <dialog id="detailDialog" class="detail-dialog" aria-labelledby="detailTitle">
+    <button type="button" id="detailClose" class="detail-close" aria-label="Tutup detail">×</button>
+    <div id="detailBody"></div>
+  </dialog>
+
+  <footer>FlipPlay, demo Modul 6 Praktikum Web.</footer>
+  <script src="app.js"></script>
+  <nav class="bottom-bar" aria-label="Navigasi bawah">
+    <button type="button" data-view="catalog" class="bottom-item is-active">Beranda</button>
+    <button type="button" data-nav-type="anime" class="bottom-item">Anime</button>
+    <button type="button" data-nav-type="manga" class="bottom-item">Manga</button>
+    <button type="button" data-nav-type="light_novel" class="bottom-item">Novel</button>
+    <button type="button" id="bottomLibrary" class="bottom-item">Pustaka</button>
+  </nav>
+</body>
+</html>
