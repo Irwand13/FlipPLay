@@ -88,7 +88,7 @@ function showView(name) {
   }
   if (name === 'profile' && !currentUser) name = 'auth';
   ['catalog', 'auth', 'studio', 'profile'].forEach((view) => {
-    $(`#view-${view}`).hidden = view !== name;
+    $(`#view-${view}`).hidden = !(view === name || (name === 'auth' && view === 'catalog'));
   });
   document.querySelectorAll('.nav-button').forEach((button) => {
     button.classList.toggle('is-active', button.dataset.view === name);
@@ -446,7 +446,17 @@ async function loadKitsuRows(wrap) {
   }
 }
 
+let studioItems = [];
+let studioType = 'all';
+function filterStudioItems() {
+  const query = ($('#studioSearch')?.value || '').toLowerCase();
+  return studioItems.filter((media) =>
+    (studioType === 'all' || media.type === studioType) &&
+    media.title.toLowerCase().includes(query));
+}
+let detailScrollY = 0;
 function openDetail(media) {
+  detailScrollY = window.scrollY;
   const body = $('#detailBody');
   body.replaceChildren();
   const layout = document.createElement('div');
@@ -464,11 +474,11 @@ function openDetail(media) {
   badge.textContent = media.is_available ? 'Tersedia di FlipPlay' : 'Belum tersedia';
   const watch = document.createElement('a');
   watch.className = 'button watch-button';
-  watch.textContent = '▶ Nonton';
+  watch.textContent = (media.type === 'manga' || media.type === 'light_novel') ? '▶ Baca' : '▶ Nonton';
   watch.href = apiInfo.get(media.id)?.url || `https://www.tvmaze.com/search?q=${encodeURIComponent(media.title)}`;
   watch.target = '_blank';
   watch.rel = 'noopener noreferrer';
-  const rating = apiInfo.get(media.id)?.rating;
+  const rating = typeof media.id === 'number' ? null : apiInfo.get(media.id)?.rating;
   if (rating) {
     const ratingEl = document.createElement('p');
     ratingEl.className = 'detail-rating';
@@ -479,7 +489,8 @@ function openDetail(media) {
   }
   layout.appendChild(info);
   body.appendChild(layout);
-  const extra = apiInfo.get(media.id);
+  const isOwnCatalog = typeof media.id === 'number';
+  const extra = isOwnCatalog ? null : apiInfo.get(media.id);
   if (extra?.summary) {
     const synopsisTitle = document.createElement('h3');
     synopsisTitle.className = 'related-title';
@@ -577,7 +588,7 @@ function renderFeatured(items) {
     heading.textContent = media.title;
     const meta = document.createElement('p');
     meta.className = 'hero-meta';
-    const rating = apiInfo.get(media.id)?.rating;
+    const rating = typeof media.id === 'number' ? null : apiInfo.get(media.id)?.rating;
     meta.textContent = [rating ? `★ ${rating}` : null, media.year, media.genre, media.episodes ? `${media.episodes} episode/chapter` : null].filter(Boolean).join(' · ');
     const button = document.createElement('button');
     button.type = 'button';
@@ -642,6 +653,27 @@ async function enrichCovers(items) {
           url: data.url || null,
           cast: (data._embedded?.cast || []).slice(0, 8).map((entry) => entry.person?.name).filter(Boolean),
         } : null;
+        if (!info?.image && (media.type === 'manga' || media.type === 'light_novel')) {
+          const kitsu = await fetch(`https://kitsu.io/api/edge/manga?filter[text]=${encodeURIComponent(media.title)}&page[limit]=1`, {
+            headers: { Accept: 'application/vnd.api+json' },
+          });
+          const found = kitsu.ok ? (await kitsu.json()).data?.[0] : null;
+          if (found) {
+            const attr = found.attributes || {};
+            info = {
+              ...(info || {}),
+              image: attr.posterImage?.large || attr.posterImage?.medium || attr.posterImage?.original || null,
+              rating: attr.averageRating ? (Number(attr.averageRating) / 10).toFixed(1) : info?.rating || null,
+              summary: attr.synopsis || info?.summary || null,
+              status: attr.status || info?.status || null,
+              premiered: attr.startDate || info?.premiered || null,
+              network: 'Kitsu',
+              url: `https://kitsu.io/manga/${attr.slug}`,
+              cast: info?.cast || [],
+              genres: info?.genres || [],
+            };
+          }
+        }
         coverCache.set(media.title, info);
       }
       if (!info) continue;
@@ -695,7 +727,8 @@ async function loadCatalog(page = 1) {
   try {
     const result = await api(`/media?${params.toString()}`);
     catalogItems = result.data || [];
-    const items = applyCatalogView(catalogItems);
+    studioItems = result.data || [];
+    const items = filterStudioItems();
     renderFeatured(catalogItems);
     renderOwnCatalogRow(catalogItems);
     loadTvmazeFilms().then(() => mixTvmazeIntoGrid());
@@ -823,13 +856,13 @@ async function loadStudio() {
   status.textContent = 'Memuat konten Creator Studio...';
   setBusy($('#refreshStudio'), true, 'Memuat...');
   try {
-    const result = await api('/studio/media');
+    const result = await api('/studio/media?per_page=60');
     catalogItems = result.data || [];
-    const items = applyCatalogView(catalogItems);
+    studioItems = result.data || [];
+    const items = filterStudioItems();
     renderFeatured(catalogItems);
     renderOwnCatalogRow(catalogItems);
     loadTvmazeFilms().then(() => mixTvmazeIntoGrid());
-    enrichCovers(catalogItems).then(() => renderFeatured(catalogItems));
     list.replaceChildren();
     items.forEach((media, index) => {
       const item = document.createElement('article');
@@ -840,8 +873,14 @@ async function loadStudio() {
       const heading = document.createElement('h3');
       heading.textContent = media.title;
       const meta = document.createElement('span');
-      meta.textContent = mediaMeta(media);
+      meta.textContent = `${media.genre}, ${media.year}`;
       info.append(heading, meta);
+      const typeEl = document.createElement('span');
+      typeEl.className = 'studio-type';
+      typeEl.textContent = typeLabel(media.type);
+      const epEl = document.createElement('span');
+      epEl.className = 'studio-episodes';
+      epEl.textContent = media.episodes ? `${media.episodes} ${media.type === 'manga' || media.type === 'light_novel' ? 'chapter' : 'episode'}` : '-';
       const actions = document.createElement('div');
       actions.className = 'item-actions';
       const edit = document.createElement('button');
@@ -855,10 +894,11 @@ async function loadStudio() {
       remove.textContent = 'Hapus';
       remove.addEventListener('click', () => deleteMedia(media, remove));
       actions.append(edit, remove);
-      item.append(info, actions);
+      item.append(info, typeEl, epEl, actions);
       list.appendChild(item);
     });
     status.textContent = items.length ? '' : 'Belum ada konten.';
+    enrichCovers(items);
   } catch (error) {
     list.replaceChildren();
     status.className = 'status is-error';
@@ -992,12 +1032,24 @@ $('#sortSelect').addEventListener('change', (event) => {
   loadCatalog(1);
 });
 $('#detailClose').addEventListener('click', () => $('#detailDialog').close());
+$('#detailDialog').addEventListener('close', () => window.scrollTo(0, detailScrollY));
 $('#detailDialog').addEventListener('click', (event) => {
   if (event.target === event.currentTarget) event.currentTarget.close();
 });
+function markNavType(type) {
+  document.querySelectorAll('.nav-button[data-nav-type]').forEach((button) => {
+    button.classList.toggle('is-active', button.dataset.navType === type);
+  });
+  const home = document.querySelector('.nav-button[data-view="catalog"]');
+  if (home) home.classList.toggle('is-active', type === 'all');
+  document.querySelectorAll('.bottom-item[data-nav-type]').forEach((button) => {
+    button.classList.toggle('is-active', button.dataset.navType === type);
+  });
+}
 document.querySelectorAll('[data-nav-type]').forEach((button) => {
   button.addEventListener('click', () => {
     activeType = button.dataset.navType;
+    markNavType(activeType);
     document.querySelectorAll('.chip').forEach((b) => b.classList.toggle('is-active', b.dataset.type === activeType));
     showView('catalog');
     loadCatalog(1);
@@ -1039,6 +1091,19 @@ document.addEventListener('click', (event) => {
   }
 });
 $('#guestCatalog')?.addEventListener('click', () => { $('#guestDropdown').hidden = true; showView('catalog'); });
+$('#footerLogin')?.addEventListener('click', () => { showView('auth'); showAuthTab('login'); });
+$('#footerRegister')?.addEventListener('click', () => { showView('auth'); showAuthTab('register'); });
+$('#footerProfile')?.addEventListener('click', () => showView(currentUser ? 'profile' : 'auth'));
+$('#promoClose')?.addEventListener('click', () => { $('#accountPromo').hidden = true; });
+$('#authClose')?.addEventListener('click', () => showView('catalog'));
+$('#switchRegister')?.addEventListener('click', () => showAuthTab('register'));
+$('#switchLogin')?.addEventListener('click', () => showAuthTab('login'));
+document.querySelectorAll('[data-eye]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const input = button.parentElement.querySelector('input');
+    input.type = input.type === 'password' ? 'text' : 'password';
+  });
+});
 $('#bottomLibrary')?.addEventListener('click', () => showView(currentUser ? 'profile' : 'auth'));
 $('#promoRegister')?.addEventListener('click', () => { showView('auth'); showAuthTab('register'); });
 $('#promoLogin')?.addEventListener('click', () => { showView('auth'); showAuthTab('login'); });
@@ -1047,5 +1112,13 @@ $('#nextPage').addEventListener('click', () => loadCatalog(catalogPage + 1));
 $('#studioForm').addEventListener('submit', handleStudioSubmit);
 $('#studioCancel').addEventListener('click', resetStudioForm);
 $('#refreshStudio').addEventListener('click', loadStudio);
+$('#studioSearch')?.addEventListener('input', () => loadStudio());
+document.querySelectorAll('[data-studio-type]').forEach((button) => {
+  button.addEventListener('click', () => {
+    studioType = button.dataset.studioType;
+    document.querySelectorAll('[data-studio-type]').forEach((b) => b.classList.toggle('is-active', b === button));
+    loadStudio();
+  });
+});
 
 restoreSession().then(() => loadCatalog());
