@@ -11,25 +11,25 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $irwand = User::forceCreate([
+        $irwand = User::firstOrNew(['email' => 'irwand@flipplay.test']);
+        $irwand->forceFill([
             'name' => 'Irwand',
-            'email' => 'irwand@flipplay.test',
             'password' => Hash::make('password'),
             'role' => 'creator',
-        ]);
+        ])->save();
 
-        $vio = User::forceCreate([
+        $vio = User::firstOrNew(['email' => 'vio@flipplay.test']);
+        $vio->forceFill([
             'name' => 'Vio',
-            'email' => 'vio@flipplay.test',
             'password' => Hash::make('password'),
             'role' => 'user',
-        ]);
+        ])->save();
 
-        $irwand->media()->attach(
+        $irwand->media()->syncWithoutDetaching(
             Media::whereIn('title', ['Fullmetal Alchemist: Brotherhood', 'Death Note'])->pluck('id')
         );
 
-        $vio->media()->attach(
+        $vio->media()->syncWithoutDetaching(
             Media::whereIn('title', ['Demon Slayer: Kimetsu no Yaiba', 'Crash Landing on You'])->pluck('id')
         );
     }
