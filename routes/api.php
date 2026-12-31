@@ -44,5 +44,7 @@ Route::middleware('auth:api')->group(function () {
     Route::middleware('role:creator')->group(function () {
         Route::apiResource('studio/media', StudioController::class)->names('studio.media')
             ->parameters(['media' => 'media']);
+        Route::patch('studio/media/{media}/status', [StudioController::class, 'updateStatus'])
+            ->name('studio.media.status');
     });
 });

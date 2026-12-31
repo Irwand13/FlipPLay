@@ -13,7 +13,7 @@ class MediaController extends Controller
 {
     public function index(Request $request)
     {
-        $media = Media::query()
+        $media = Media::query()->published()
             ->when($request->query('title'), fn ($query, $title) => $query->where('title', 'like', "%{$title}%"))
             ->when($request->query('genre'), fn ($query, $genre) => $query->where('genre', $genre))
             ->when($request->query('type'), fn ($query, $type) => $query->where('type', $type))
@@ -25,6 +25,7 @@ class MediaController extends Controller
 
     public function show(Media $media)
     {
+        abort_unless($media->status === 'published', 404);
         $media->load('users');
 
         return new MediaResource($media);
@@ -32,7 +33,7 @@ class MediaController extends Controller
 
     public function store(StoreMediaRequest $request)
     {
-        $media = Media::create($request->validated());
+        $media = Media::create([...$request->validated(), 'status' => 'draft']);
 
         return (new MediaResource($media))->response()->setStatusCode(201);
     }

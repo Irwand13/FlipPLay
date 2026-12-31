@@ -18,6 +18,7 @@ class MediaResource extends JsonResource
             'creator' => $this->creator,
             'episodes' => $this->episodes,
             'is_available' => $this->is_available,
+            'status' => $this->status,
             'cover_path' => $this->cover_path,
             'cover_url' => $this->cover_path
                 ? asset('storage/' . $this->cover_path)

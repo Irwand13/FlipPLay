@@ -18,6 +18,7 @@ class Media extends Model
         'creator',
         'episodes',
         'is_available',
+        'status',
         'cover_path',
         'user_id',
     ];
@@ -34,6 +35,11 @@ class Media extends Model
     public function scopeAvailable($query)
     {
         return $query->where('is_available', true);
+    }
+
+    public function scopePublished($query)
+    {
+        return $query->where('status', 'published');
     }
 
     public function owner(): BelongsTo

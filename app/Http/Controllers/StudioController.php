@@ -34,6 +34,7 @@ class StudioController extends Controller
     {
         $data = $request->safe()->except('cover');
         $data['user_id'] = $request->user()->id;
+        $data['status'] = 'draft';
         $storedPath = null;
 
         if ($request->hasFile('cover')) {
@@ -79,6 +80,17 @@ class StudioController extends Controller
         if ($newPath && $oldPath) {
             Storage::disk('public')->delete($oldPath);
         }
+
+        return new MediaResource($media);
+    }
+
+    public function updateStatus(Request $request, Media $media)
+    {
+        abort_unless($media->user_id === $request->user()->id, 403, 'Konten ini bukan milikmu.');
+        $validated = $request->validate([
+            'status' => 'required|in:draft,published',
+        ]);
+        $media->update(['status' => $validated['status']]);
 
         return new MediaResource($media);
     }

@@ -50,7 +50,7 @@ class MediaSeeder extends Seeder
         ];
 
         foreach ($media as $item) {
-            Media::updateOrCreate(['title' => $item['title']], $item);
+            Media::updateOrCreate(['title' => $item['title']], [...$item, 'status' => 'published']);
         }
     }
 }

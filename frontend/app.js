@@ -866,8 +866,8 @@ async function loadStudio() {
   setBusy($('#refreshStudio'), true, 'Memuat...');
   try {
     const result = await api('/studio/media?per_page=60');
-    catalogItems = result.data || [];
     studioItems = result.data || [];
+    catalogItems = studioItems.filter((media) => media.status === 'published');
     const items = filterStudioItems();
     renderFeatured(catalogItems);
     renderOwnCatalogRow(catalogItems);
@@ -890,8 +890,16 @@ async function loadStudio() {
       const epEl = document.createElement('span');
       epEl.className = 'studio-episodes';
       epEl.textContent = media.episodes ? `${media.episodes} ${media.type === 'manga' || media.type === 'light_novel' ? 'chapter' : 'episode'}` : '-';
+      const statusEl = document.createElement('span');
+      statusEl.className = `studio-status ${media.status === 'published' ? 'is-published' : 'is-draft'}`;
+      statusEl.textContent = media.status === 'published' ? 'Terbit' : 'Draft';
       const actions = document.createElement('div');
       actions.className = 'item-actions';
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'button button-ghost small-button';
+      toggle.textContent = media.status === 'published' ? 'Jadikan Draft' : 'Publikasikan';
+      toggle.addEventListener('click', () => togglePublish(media, toggle));
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'button button-ghost small-button';
@@ -902,8 +910,8 @@ async function loadStudio() {
       remove.className = 'button button-ghost small-button danger';
       remove.textContent = 'Hapus';
       remove.addEventListener('click', () => deleteMedia(media, remove));
-      actions.append(edit, remove);
-      item.append(info, typeEl, epEl, actions);
+      actions.append(toggle, edit, remove);
+      item.append(info, statusEl, typeEl, epEl, actions);
       list.appendChild(item);
     });
     status.textContent = items.length ? '' : 'Belum ada konten.';
@@ -974,7 +982,7 @@ async function handleStudioSubmit(event) {
     });
     const wasEditing = Boolean(editingId);
     resetStudioForm();
-    $('#studioSuccess').textContent = wasEditing ? 'Konten berhasil diubah.' : 'Konten berhasil ditambahkan dan tampil di katalog.';
+    $('#studioSuccess').textContent = wasEditing ? 'Konten berhasil diubah.' : 'Konten berhasil ditambahkan sebagai draft. Publikasikan dari daftar konten agar tampil di katalog.';
     await loadStudio();
     loadCatalog();
   } catch (error) {
@@ -982,6 +990,27 @@ async function handleStudioSubmit(event) {
     $('#studioError').textContent = error.message;
   } finally {
     setBusy($('#studioSubmit'), false);
+  }
+}
+
+async function togglePublish(media, button) {
+  const next = media.status === 'published' ? 'draft' : 'published';
+  setBusy(button, true, 'Menyimpan...');
+  try {
+    await api(`/studio/media/${media.id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: next }),
+    });
+    await loadStudio();
+    loadCatalog();
+    $('#studioStatus').className = 'status';
+    $('#studioStatus').textContent = next === 'published'
+      ? `"${media.title}" diterbitkan dan tampil di katalog.`
+      : `"${media.title}" dikembalikan jadi draft.`;
+  } catch (error) {
+    $('#studioStatus').className = 'status is-error';
+    $('#studioStatus').textContent = error.message;
+    setBusy(button, false);
   }
 }
 

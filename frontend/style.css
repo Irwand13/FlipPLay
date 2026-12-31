@@ -671,3 +671,8 @@ dialog, .detail-dialog { position: relative; }
 
 .hero-carousel { height: calc(100svh - 4px); min-height: 600px; }
 @media (max-width: 760px) { .hero-carousel { height: calc(100svh - 70px); min-height: 540px; } }
+
+/* Label status publikasi Creator Studio */
+.studio-status { font-size: .78rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; border: 1px solid #333; color: #a1a1aa; white-space: nowrap; }
+.studio-status.is-published { color: #7BE495; border-color: #245c33; background: rgba(123, 228, 149, .08); }
+.studio-status.is-draft { color: #fbbf24; border-color: #5c4a14; background: rgba(251, 191, 36, .08); }
