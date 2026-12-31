@@ -892,7 +892,7 @@ async function loadStudio() {
       epEl.textContent = media.episodes ? `${media.episodes} ${media.type === 'manga' || media.type === 'light_novel' ? 'chapter' : 'episode'}` : '-';
       const statusEl = document.createElement('span');
       statusEl.className = `studio-status ${media.status === 'published' ? 'is-published' : 'is-draft'}`;
-      statusEl.textContent = media.status === 'published' ? 'Terbit' : 'Draft';
+      statusEl.textContent = media.status === 'published' ? 'PUBLISHED' : 'DRAFT';
       const actions = document.createElement('div');
       actions.className = 'item-actions';
       const toggle = document.createElement('button');
